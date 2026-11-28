@@ -38,7 +38,7 @@ class AlloyRunner {
     /** The system property with the directory the models are dumped to. */
     static final String DUMP_PROPERTY = "alloy.dump";
 
-    private static final List<String> MODEL_FILES = List.of("resolver.als", "module_layer.als", "versions.als",
+    private static final List<String> MODEL_FILES = List.of("resource.als", "resolver.als", "module_layer.als", "versions.als",
             "semantic_versions.als", "matching.als");
 
     private static final String VIRTUAL_DIR = "/alloy-model/";

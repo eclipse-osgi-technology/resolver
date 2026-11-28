@@ -16,7 +16,7 @@ The language reference is at <https://alloytools.org/documentation.html>.
 
 ## How it works
 
-The module is a Cucumber binding like [felix-resolver](../felix-resolver), but the "resolver" is the Alloy model in `src/test/resources` (`resolver.als` and `module_layer.als`).
+The module is a Cucumber binding like [felix-resolver](../felix-resolver), but the "resolver" is the Alloy model in `src/test/resources` (`resource.als`, `resolver.als` and `module_layer.als`).
 It uses the feature files of the test-suite and its own steps in `org.eclipse.osgi.technology.resolver.alloy`.
 
 - Steps that describe bundles record them in `AlloyWorld` and build the resources with the `BundleBuilder` of the test-suite.
@@ -45,7 +45,7 @@ The dumped files can be opened in the Alloy GUI (`java -jar org.alloytools.alloy
 
 ## Versions and exploration
 
-Besides the resolver rules (`resolver.als`, `module_layer.als`) there are model files for versions:
+Besides the resolver rules (`resource.als`, `resolver.als`, `module_layer.als`) there are model files for versions:
 
 - `versions.als` has versions (major, minor, micro, no qualifier) and version ranges.
 - `semantic_versions.als` has the consumer and provider ranges of the OSGi semantic versioning white paper.
