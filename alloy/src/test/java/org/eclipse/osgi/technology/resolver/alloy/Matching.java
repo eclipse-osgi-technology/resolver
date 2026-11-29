@@ -32,9 +32,7 @@ import org.osgi.resource.Resource;
 class Matching {
 
     final DefaultResolveContext context;
-    final Map<Capability, String> exports = new IdentityHashMap<>();
-    final Map<Capability, String> provides = new IdentityHashMap<>();
-    final Map<Resource, String> bundles = new IdentityHashMap<>();
+    final Map<Capability, String> capabilities = new IdentityHashMap<>();
     private final Map<ImportSpec, Requirement> imports = new IdentityHashMap<>();
     private final Map<RequireSpec, Requirement> requires = new IdentityHashMap<>();
     private final Map<NeedSpec, Requirement> needs = new IdentityHashMap<>();
@@ -44,15 +42,19 @@ class Matching {
         for (BundleSpec b : world.bundles) {
             Resource resource = b.builder.build();
             available.add(resource);
-            bundles.put(resource, b.atom);
             // the builder adds one capability or requirement per step, in the order of the steps
-            relate(b.exports, resource.getCapabilities(PackageNamespace.PACKAGE_NAMESPACE), (e, c) -> exports.put(c, e.atom()));
+            relate(b.exports, resource.getCapabilities(PackageNamespace.PACKAGE_NAMESPACE), (e, c) -> capabilities.put(c, e.atom()));
             relate(b.imports, resource.getRequirements(PackageNamespace.PACKAGE_NAMESPACE), imports::put);
             relate(b.provides, resource.getCapabilities(null).stream().filter(c -> generic(c.getNamespace())).toList(),
-                    (s, c) -> provides.put(c, s.atom()));
+                    (s, c) -> capabilities.put(c, s.atom()));
             relate(b.needs, resource.getRequirements(null).stream().filter(q -> generic(q.getNamespace())).toList(),
                     needs::put);
             relate(b.requires, resource.getRequirements(BundleNamespace.BUNDLE_NAMESPACE), requires::put);
+            List<Capability> bundleCapabilities = resource.getCapabilities(BundleNamespace.BUNDLE_NAMESPACE);
+            if (bundleCapabilities.size() > 1) {
+                throw new IllegalStateException(b.atom + " has several bundle capabilities");
+            }
+            bundleCapabilities.forEach(c -> capabilities.put(c, bundleCapability(b)));
         }
         context = new DefaultResolveContext(available, List.of(), List.of());
     }
@@ -64,6 +66,20 @@ class Matching {
         for (int i = 0; i < specs.size(); i++) {
             into.accept(specs.get(i), built.get(i));
         }
+    }
+
+    /** The name of the atom of the capability of the namespace osgi.wiring.bundle of a bundle. */
+    static String bundleCapability(BundleSpec b) {
+        return "bc_" + b.atom;
+    }
+
+    /** The atoms of the capabilities that satisfy a requirement, found like a resolver asks its resolve context. */
+    List<String> matches(Requirement requirement) {
+        List<String> matches = new ArrayList<>();
+        for (Capability c : context.findProviders(requirement)) {
+            matches.add(capabilities.get(c));
+        }
+        return matches;
     }
 
     Requirement requirement(ImportSpec i) {

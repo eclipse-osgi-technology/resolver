@@ -128,6 +128,12 @@ public class AlloyWorld {
 
     /** The name of the atom of a namespace. */
     static String ns(String name) {
+        if ("osgi.wiring.package".equals(name)) {
+            return "PackageNs";
+        }
+        if ("osgi.wiring.bundle".equals(name)) {
+            return "BundleNs";
+        }
         return "ns_" + id(name);
     }
 

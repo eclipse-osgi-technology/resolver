@@ -16,33 +16,33 @@
  */
 module matching
 
-open resolver
+open resource
 open versions
 
 abstract sig Name {}
 
 one sig Versioning {
-    exportVersion : Export -> one Version,
-    importRange   : Import -> lone Range, // no range matches every version
+    capVersion    : Capability -> lone Version, // the version of the exported package
+    reqRange      : Requirement -> lone Range, // no range matches every version
     bundleName    : Bundle -> one Name,
     bundleVersion : Bundle -> one Version,
-    requireName   : Require -> one Name,
-    requireRange  : Require -> lone Range
+    reqName       : Requirement -> lone Name // the symbolic name of a Require-Bundle requirement
 }
 
 // an export satisfies an import if the package is the same and the version is in the range
-fun importMatches[i : Import] : set Export {
-    { e : Export | e.pkg = i.pkg and
-        (no Versioning.importRange[i] or includes[Versioning.importRange[i], Versioning.exportVersion[e]]) }
+fun importMatches[i : Requirement] : set Capability {
+    { e : PackageCaps | e.pkg = i.pkg and
+        (no Versioning.reqRange[i] or includes[Versioning.reqRange[i], Versioning.capVersion[e]]) }
 }
 
-// a bundle satisfies a requirement if the symbolic name is the same and the bundle version is in the range
-fun requireMatches[q : Require] : set Bundle {
-    { b : Bundle | Versioning.bundleName[b] = Versioning.requireName[q] and
-        (no Versioning.requireRange[q] or includes[Versioning.requireRange[q], Versioning.bundleVersion[b]]) }
+// the bundle capability of a bundle satisfies a requirement if the symbolic name is the same and the bundle version is in the range
+fun requireMatches[q : Requirement] : set Capability {
+    { c : BundleCaps | Versioning.bundleName[provider[c]] = Versioning.reqName[q] and
+        (no Versioning.reqRange[q] or includes[Versioning.reqRange[q], Versioning.bundleVersion[provider[c]]]) }
 }
 
 pred matchesFromVersions {
-    all i : Import | i.matches = importMatches[i]
-    all q : Require | q.matches = requireMatches[q]
+    all e : PackageCaps | one Versioning.capVersion[e]
+    all i : PackageReqs | i.matches = importMatches[i]
+    all q : BundleReqs | q.matches = requireMatches[q]
 }

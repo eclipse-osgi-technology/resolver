@@ -14,6 +14,7 @@
  */
 module situations
 
+open resource
 open resolver
 open module_layer
 open versions
@@ -22,11 +23,9 @@ open matching
 
 sig P extends Pkg {}
 sig B extends Bundle {}
-sig E extends Export {}
-sig MI extends MandatoryImport {}
-sig OI extends OptionalImport {}
-sig MQ extends MandatoryRequire {}
-sig OQ extends OptionalRequire {}
+sig C extends Capability {}
+sig MQ extends MandatoryRequirement {}
+sig OQ extends OptionalRequirement {}
 sig V extends Version {}
 sig Rg extends Range {}
 sig N extends Name {}
@@ -47,7 +46,7 @@ run splitPackageIsValid {
 // of a package without requiring any bundle, the specification says that a bundle may not import a package twice
 check singleProviderWithoutRequire {
     all r : Resolution, b : r.resolved, p : Pkg |
-        (valid[r, none] and no b.requires) implies lone view[r, b][p]
+        (valid[r, none] and no requiresOf[b]) implies lone view[r, b][p]
 } for 4 but 1 Resolution expect 1
 
 // two exports of the same package in one bundle are allowed (3.6.5, e.g. different attributes for different importers),
@@ -55,5 +54,5 @@ check singleProviderWithoutRequire {
 check singleProviderBundleWellFormed {
     wellFormed implies
         all r : Resolution, b : r.resolved, p : Pkg |
-            (valid[r, none] and no b.requires) implies lone owner[view[r, b][p]]
+            (valid[r, none] and no requiresOf[b]) implies lone provider[view[r, b][p]]
 } for 4 but 1 Resolution expect 0

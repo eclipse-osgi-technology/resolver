@@ -6,7 +6,7 @@ Exploration whether the rules of the OSGi module layer can be formalized in Allo
 
 [Alloy](https://alloytools.org) is a lightweight formal specification language from MIT based on relational logic.
 
-- A model declares *signatures* (types such as `Bundle`, `Export`) with *fields* (relations such as `exports` or `wire`).
+- A model declares *signatures* (types such as `Bundle`, `Capability`) with *fields* (relations such as `provides` or `wire`).
 - *Facts* and *predicates* constrain which instances are valid, for example "a bundle sees every package from one provider only".
 - `run` searches an instance that satisfies a predicate, `check` searches a counterexample to an assertion.
 - The analyzer translates the model into a SAT problem for a bounded scope, so "no counterexample" means "none up to that size".

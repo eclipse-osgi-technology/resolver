@@ -8,50 +8,33 @@
  * SPDX-License-Identifier: EPL-2.0
  *******************************************************************************/
 /*
- * Resources of the OSGi requirement and capability model: bundles with exports, imports and requires,
- * and generic capabilities and requirements of namespaces.
+ * Resources of the OSGi requirement and capability model: bundles that provide capabilities and have requirements,
+ * both of a namespace. Packages (exports and imports) and Require-Bundle are capabilities and requirements
+ * of the namespaces osgi.wiring.package and osgi.wiring.bundle, every other namespace has no dedicated rules.
  * Which wires a resolve creates is defined in resolver.als.
  */
 module resource
 
 abstract sig Pkg {}
 
+abstract sig Namespace {}
+
+one sig PackageNs, BundleNs extends Namespace {} // osgi.wiring.package and osgi.wiring.bundle
+
 abstract sig Bundle {
-    exports  : set Export,
-    imports  : set Import,
-    requires : set Require,
-    provides : set Capability, // capabilities of namespaces that have no dedicated rules, e.g. osgi.contract or custom ones
+    provides : set Capability,
     needs    : set Requirement
 }
 
-abstract sig Export {
-    pkg  : one Pkg,
-    uses : set Pkg
-}
-
-abstract sig Import {
-    pkg     : one Pkg,
-    matches : set Export // exports that satisfy package name, version range and attributes, precomputed by the generator
-}
-
-abstract sig OptionalImport extends Import {}
-abstract sig MandatoryImport extends Import {}
-
-abstract sig Require {
-    matches : set Bundle // bundles that satisfy symbolic name and version range, precomputed by the generator
-}
-
-abstract sig OptionalRequire extends Require {}
-abstract sig MandatoryRequire extends Require {}
-
-abstract sig Namespace {}
-
 abstract sig Capability {
+    ns   : one Namespace,
+    pkg  : lone Pkg, // the exported package of a capability of osgi.wiring.package
     uses : set Pkg
 }
 
 abstract sig Requirement {
     ns      : one Namespace,
+    pkg     : lone Pkg, // the imported package of a requirement of osgi.wiring.package
     matches : set Capability // capabilities of the namespace that satisfy the filter, precomputed by the generator
 }
 
@@ -61,25 +44,40 @@ abstract sig MandatoryRequirement extends Requirement {}
 // requirements with cardinality:=multiple, they are wired to every available provider
 sig Multiple in Requirement {}
 
-// requirements with visibility:=reexport, a subset because it is orthogonal to optional
-sig Reexported in Require {}
+// requirements with visibility:=reexport (Require-Bundle), a subset because it is orthogonal to optional
+sig Reexported in Requirement {}
 
-// an export, import or requirement belongs to one bundle
-fact oneOwner {
-    all e : Export | lone exports.e
-    all i : Import | lone imports.i
-    all q : Require | lone requires.q
-    all q : Requirement | lone needs.q
+// a capability or requirement belongs to one bundle, a bundle has at most one capability of osgi.wiring.bundle
+// a package is only named in the namespace osgi.wiring.package
+fact structure {
     all c : Capability | lone provides.c
+    all q : Requirement | lone needs.q
+    all c : Capability | (c.ns = PackageNs) iff one c.pkg
+    all q : Requirement | (q.ns = PackageNs) iff one q.pkg
+    all b : Bundle | lone b.provides & BundleCaps
+    // cardinality:=multiple is not available for imports, reexport only for Require-Bundle
+    no Multiple & PackageReqs
+    Reexported in BundleReqs
 }
 
-// the exporting bundle of an export
-fun owner[e : Export] : Bundle { exports.e }
+fun PackageCaps : set Capability { { c : Capability | c.ns = PackageNs } }
+fun BundleCaps : set Capability { { c : Capability | c.ns = BundleNs } }
+fun PackageReqs : set Requirement { { q : Requirement | q.ns = PackageNs } }
+fun BundleReqs : set Requirement { { q : Requirement | q.ns = BundleNs } }
 
-// the importing bundle of an import
-fun importer[i : Import] : Bundle { imports.i }
+// the exports of a bundle
+fun exportsOf[b : Bundle] : set Capability { b.provides & PackageCaps }
+
+// the imports of a bundle
+fun importsOf[b : Bundle] : set Requirement { b.needs & PackageReqs }
+
+// the Require-Bundle requirements of a bundle
+fun requiresOf[b : Bundle] : set Requirement { b.needs & BundleReqs }
+
+// the bundles that provide capabilities
+fun provider[c : set Capability] : set Bundle { provides.c }
 
 // a bundle that is valid by the specification does not import the same package twice
 pred wellFormed {
-    all b : Bundle, disj i, j : b.imports | i.pkg != j.pkg
+    all b : Bundle, disj i, j : importsOf[b] | i.pkg != j.pkg
 }
